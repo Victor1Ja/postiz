@@ -16,5 +16,8 @@ ENV IS_GENERAL=true \
     UPLOAD_DIRECTORY=/uploads \
     NEXT_PUBLIC_UPLOAD_DIRECTORY=/uploads
 
-# Railway's PORT (5000) belongs to nginx; the backend also reads PORT, so give it 3000.
-CMD ["sh", "-c", "nginx && PORT=3000 exec pnpm run pm2"]
+# Starts nginx and Postiz, or a page explaining the memory floor on plans below it (Trial and
+# Free), where Postiz's processes would be killed in a loop and the deploy would fail.
+COPY --chmod=0755 railway-entrypoint.sh /usr/local/bin/railway-entrypoint.sh
+COPY --chmod=0644 railway-notice.mjs /opt/railway-notice.mjs
+CMD ["/usr/local/bin/railway-entrypoint.sh"]
