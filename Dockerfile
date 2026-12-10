@@ -1,6 +1,18 @@
 # Official Postiz image (nginx :5000 in front of frontend :4200, backend :3000
 # and the Temporal worker), with two Railway fixes. Bump the tag to upgrade.
-FROM ghcr.io/gitroomhq/postiz-app:v2.26.2
+FROM ghcr.io/gitroomhq/postiz-app:v2.26.3
+
+# Until upstream fixes it: Meta answers 1772107 ("Instagram Comment Not Added")
+# to first comments it did publish, and Postiz marks the live post ERROR. The
+# patched provider (Victor1Ja/postiz-app, branch ladrilloyley/v2.26.3, commit
+# 6d7c74f) looks for the comment before failing. The checksum is v2.26.3's own
+# file: after a tag bump the build stops here until the patch is redone on top.
+COPY patches/instagram.provider.ts /tmp/instagram.provider.ts
+RUN cd /app/libraries/nestjs-libraries/src/integrations/social \
+ && echo "e4544da6e319a49df43f70138d0f76435afae87e86cbbdcd74fe7ed1580b7290  instagram.provider.ts" | sha256sum -c - \
+ && mv /tmp/instagram.provider.ts instagram.provider.ts \
+ && cd /app && NODE_OPTIONS="--max-old-space-size=4096" pnpm run build:orchestrator \
+ && grep -q findOwnComment apps/orchestrator/dist/libraries/nestjs-libraries/src/integrations/social/instagram.provider.js
 
 # Postiz sets its auth cookie on the registrable domain of FRONTEND_URL. On a
 # *.up.railway.app address that is ".railway.app", so the session would be sent
